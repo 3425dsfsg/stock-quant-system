@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选股系统 Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #333; }
+        
+        .app-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #fff; padding: 20px 40px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+        }
+        .app-header h1 { font-size: 24px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+        .app-header h1 .subtitle { font-size: 14px; font-weight: 400; color: #8899aa; }
+        .header-status { display: flex; gap: 20px; font-size: 13px; color: #8899aa; }
+        .header-status span { display: flex; align-items: center; gap: 6px; }
+        .header-status .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .dot.green { background: #67c23a; }
+        .dot.red { background: #f56c6c; }
+        .dot.orange { background: #e6a23c; }
+
+        .app-container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+        .status-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .status-card {
+            background: #fff; border-radius: 8px; padding: 16px; text-align: center;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06); transition: transform 0.2s; cursor: pointer;
+        }
+        .status-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .status-card .count { font-size: 28px; font-weight: 700; color: #409eff; }
+        .status-card .label { font-size: 12px; color: #909399; margin-top: 4px; }
+        .status-card .sub-label { font-size: 11px; color: #c0c4cc; margin-top: 2px; }
+        .status-card.active { border-left: 3px solid #67c23a; }
+        .status-card.inactive { border-left: 3px solid #dcdfe6; }
+
+        .section-title { font-size: 16px; font-weight: 600; margin: 20px 0 12px; color: #303133; display: flex; align-items: center; gap: 8px; }
+        .section-title .badge { font-size: 12px; font-weight: 400; background: #ecf5ff; color: #409eff; padding: 2px 8px; border-radius: 10px; }
+
+        .param-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+        .param-card {
+            background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .param-card .param-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .param-card .param-name { font-weight: 600; font-size: 14px; }
+        .param-card .param-desc { font-size: 12px; color: #909399; margin-top: 2px; }
+        .param-card .param-value { font-size: 20px; font-weight: 700; color: #409eff; }
+
+        .exec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .exec-card {
+            background: #fff; border-radius: 8px; padding: 16px; text-align: center;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.2s;
+        }
+        .exec-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .exec-card .step-num { font-size: 12px; color: #c0c4cc; margin-bottom: 4px; }
+        .exec-card .step-name { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+        .exec-card .step-status { font-size: 12px; }
+        .exec-card .status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+        .log-box {
+            background: #1a1a2e; color: #a8d8ea; font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12px; padding: 16px; border-radius: 8px; max-height: 300px; overflow-y: auto;
+            white-space: pre-wrap; word-break: break-all; line-height: 1.6;
+        }
+        .log-box .time { color: #888; }
+        .log-box .info { color: #a8d8ea; }
+        .log-box .success { color: #67c23a; }
+        .log-box .error { color: #f56c6c; }
+
+        .data-table { background: #fff; border-radius: 8px; overflow-x: auto; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .data-table .el-table { font-size: 13px; }
+        .data-table .el-table th.el-table__cell { background: #f5f7fa; font-weight: 600; }
+        .data-table .el-table--scrollable-x .el-table__body-wrapper { overflow-x: visible; }
+
+        .flow-chart {
+            display: flex; align-items: center; justify-content: center; gap: 0;
+            margin: 20px 0; padding: 16px; background: #fff; border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow-x: auto;
+        }
+        .flow-step {
+            display: flex; flex-direction: column; align-items: center; min-width: 100px;
+            padding: 8px 12px; border-radius: 6px; font-size: 12px; text-align: center;
+        }
+        .flow-step .step-icon { font-size: 20px; margin-bottom: 4px; }
+        .flow-step .step-label { color: #606266; font-weight: 500; }
+        .flow-arrow { color: #c0c4cc; font-size: 18px; margin: 0 4px; }
+
+        .el-tabs__item { font-size: 15px; font-weight: 500; }
+        .el-tabs__header { margin-bottom: 20px; }
+
+        .action-bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .action-bar .el-button { font-size: 13px; }
+
+        .refresh-btn { position: fixed; bottom: 30px; right: 30px; z-index: 1000; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header class="app-header">
+            <h1>
+                <span>选股系统 Dashboard</span>
+                <span class="subtitle">v1.0</span>
+            </h1>
+            <div class="header-status">
+                <span><span class="dot green"></span> 服务运行中</span>
+                <span>端口 8000</span>
+                <span>{{ currentTime }}</span>
+            </div>
+        </header>
+
+        <div class="app-container">
+            <!-- 数据流程 -->
+            <div class="flow-chart">
+                <div v-for="(step, idx) in flowSteps" :key="idx" style="display:flex;align-items:center;">
+                    <div class="flow-step" @click="showFlowDetail(idx)" style="cursor:pointer;" :title="'点击查看功能说明'">
+                        <div class="step-icon">{{ step.icon }}</div>
+                        <div class="step-label">{{ step.label }}</div>
+                    </div>
+                    <div v-if="idx < flowSteps.length - 1" class="flow-arrow">→</div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <el-tabs v-model="activeTab" type="border-card">
+                <!-- ========== 数据总览 ========== -->
+                <el-tab-pane label="数据总览" name="overview">
+                    <div class="action-bar">
+                        <el-button type="primary" @click="refreshAll" :loading="loading.status">
+                            <el-icon style="margin-right:4px;"><Refresh /></el-icon> 刷新数据
+                        </el-button>
+                        <el-button @click="refreshStatus" :loading="loading.status">刷新状态</el-button>
+                    </div>
+
+                    <!-- 状态卡片 -->
+                    <div class="status-cards">
+                        <div v-for="item in statusData" :key="item.表名"
+                             class="status-card" :class="item.数据量 > 0 ? 'active' : 'inactive'"
+                             @click="showDetail(item.表名, item.说明)"
+                             style="cursor:pointer;">
+                            <div class="count">{{ item.数据量 }}</div>
+                            <div class="label">{{ item.说明 }}</div>
+                            <div class="sub-label">{{ item.表名 }}</div>
+                        </div>
+                    </div>
+
+                    <!-- 最终筛选成分股 -->
+                    <div class="section-title">
+                        最终筛选成分股 <span class="badge">{{ filteredStocks.length }} 只</span>
+                    </div>
+                    <div class="data-table" v-if="filteredStocks.length">
+                        <el-table :data="filteredStocks" stripe border size="small" max-height="600" style="width:100%;" row-key="id">
+                            <el-table-column prop="stock_code" label="股票代码" min-width="100">
+                                <template #default="{ row }">{{ row.stock_code }}</template>
+                            </el-table-column>
+                            <el-table-column prop="date" label="日期" min-width="90">
+                                <template #default="{ row }">{{ row.date ? String(row.date).split('T')[0] : '' }}</template>
+                            </el-table-column>
+                            <el-table-column prop="close" label="收盘价" min-width="70">
+                                <template #default="{ row }">{{ row.close }}</template>
+                            </el-table-column>
+                            <el-table-column prop="ma18" label="MA18" min-width="70">
+                                <template #default="{ row }">{{ row.ma18?.toFixed(2) }}</template>
+                            </el-table-column>
+                            <el-table-column prop="deviation_pct" label="偏离度(%)" min-width="90">
+                                <template #default="{ row }">
+                                    <span :style="{ color: row.deviation_pct <= 1 ? '#67c23a' : '#e6a23c' }">
+                                        {{ Number(row.deviation_pct).toFixed(2) }}%
+                                    </span>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="is_active" label="股性活跃" min-width="80">
+                                <template #default="{ row }">
+                                    <el-tag :type="row.is_active ? 'success' : 'info'" size="small">
+                                        {{ row.is_active ? '是' : '否' }}
+                                    </el-tag>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="is_tombstone" label="墓碑线" min-width="70">
+                                <template #default="{ row }">
+                                    <el-tag :type="row.is_tombstone ? 'danger' : 'success'" size="small">
+                                        {{ row.is_tombstone ? '是' : '否' }}
+                                    </el-tag>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                    <el-empty v-else description="暂无最终筛选数据" />
+                </el-tab-pane>
+
+                <!-- ========== 参数设置 ========== -->
+                <el-tab-pane label="参数设置" name="params">
+                    <div class="action-bar">
+                        <el-button type="primary" @click="saveAllParams" :loading="loading.saveParams">
+                            保存全部参数
+                        </el-button>
+                        <el-button @click="loadParams">重置</el-button>
+                    </div>
+
+                    <div v-for="group in paramGroups" :key="group.step" style="margin-bottom:24px;">
+                        <div class="section-title">
+                            {{ group.icon }} {{ group.step }}
+                            <span class="badge">{{ group.params.length }} 个参数</span>
+                        </div>
+                        <div style="background:#fff;border-radius:8px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+                            <div style="font-size:13px;color:#909399;margin-bottom:12px;padding-left:4px;">
+                                {{ group.desc }}
+                            </div>
+                            <div class="param-grid">
+                                <div v-for="paramName in group.params" :key="paramName" class="param-card">
+                                    <div class="param-header">
+                                        <div>
+                                            <div class="param-name">{{ paramName }}</div>
+                                            <div class="param-desc">{{ getParam(paramName).desc }}</div>
+                                        </div>
+                                        <div class="param-value">{{ getParam(paramName).value }}</div>
+                                    </div>
+                                    <el-slider
+                                        v-model="getParam(paramName).value"
+                                        :min="getSliderMin(paramName)"
+                                        :max="getSliderMax(paramName)"
+                                        :step="getSliderStep(paramName)"
+                                        show-input
+                                        :input-size="'small'"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </el-tab-pane>
+
+                <!-- ========== 执行控制 ========== -->
+                <el-tab-pane label="执行控制" name="execution">
+                    <div class="action-bar">
+                        <el-button type="danger" @click="runAllSteps" :loading="loading.runAll">
+                            一键全流程执行
+                        </el-button>
+                        <el-button @click="refreshTasks">刷新任务状态</el-button>
+                        <el-button @click="clearTasks">清空记录</el-button>
+                    </div>
+
+                    <div class="exec-grid">
+                        <div v-for="(script, key) in scripts" :key="key" class="exec-card" @click="runStep(key)">
+                            <div class="step-num">{{ key.toUpperCase() }}</div>
+                            <div class="step-name">{{ script.name }}</div>
+                            <div class="step-status">
+                                <span v-if="getLatestTaskStatus(key) === 'completed'" style="color:#67c23a;">
+                                    <span class="status-dot" style="background:#67c23a;"></span> 已完成
+                                </span>
+                                <span v-else-if="getLatestTaskStatus(key) === 'running'" style="color:#409eff;">
+                                    <span class="status-dot" style="background:#409eff;"></span> 运行中
+                                </span>
+                                <span v-else-if="getLatestTaskStatus(key) === 'failed'" style="color:#f56c6c;">
+                                    <span class="status-dot" style="background:#f56c6c;"></span> 失败
+                                </span>
+                                <span v-else style="color:#c0c4cc;">
+                                    <span class="status-dot" style="background:#c0c4cc;"></span> 未执行
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">执行日志</div>
+                    <div class="log-box" ref="logBox">
+                        <div v-for="(log, idx) in taskLogs" :key="idx">
+                            <span class="time">[{{ log.time }}]</span>
+                            <span :class="log.type">{{ log.msg }}</span>
+                        </div>
+                        <div v-if="!taskLogs.length" style="color:#666;">暂无执行记录</div>
+                    </div>
+                </el-tab-pane>
+            </el-tabs>
+        </div>
+
+        <!-- 数据详情对话框 -->
+        <el-dialog v-model="detailDialog.visible" :title="detailDialog.title" :width="'80%'" top="5vh" destroy-on-close>
+            <div style="margin-bottom:12px;color:#909399;font-size:13px;">
+                表名: {{ detailDialog.tableName }} | 共 {{ detailDialog.data.length }} 条记录
+                <el-button size="small" style="margin-left:12px;" @click="exportDetailCSV">导出CSV</el-button>
+            </div>
+            <el-table :data="detailDialog.data" stripe border size="small" max-height="550" style="width:100%;" v-loading="detailDialog.loading">
+                <el-table-column v-for="col in detailDialog.columns" :key="col.prop"
+                    :prop="col.prop" :label="col.label" :width="col.width || null"
+                    :min-width="col.minWidth || 100" :show-overflow-tooltip="col.tooltip !== false">
+                    <template #default="{ row }" v-if="col.format">
+                        <span :style="col.format(row).style || ''">{{ col.format(row).text }}</span>
+                    </template>
+                </el-table-column>
+            </el-table>
+            <template #footer>
+                <span style="color:#909399;font-size:12px;">共 {{ detailDialog.data.length }} 条记录</span>
+                <el-button @click="detailDialog.visible = false">关闭</el-button>
+            </template>
+        </el-dialog>
+
+        <!-- 流程功能说明对话框 -->
+        <el-dialog v-model="flowDialog.visible" :title="flowDialog.title" :width="'650px'" top="15vh" destroy-on-close>
+            <div style="padding:10px 0;">
+                <div style="font-size:40px;text-align:center;margin-bottom:16px;">{{ flowDialog.icon }}</div>
+                <div style="background:#f5f7fa;border-radius:8px;padding:20px;line-height:1.8;font-size:14px;color:#303133;">
+                    <div v-for="(line, i) in flowDialog.lines" :key="i" style="margin-bottom:8px;display:flex;gap:8px;">
+                        <span style="color:#409eff;flex-shrink:0;">{{ i+1 }}.</span>
+                        <span>{{ line }}</span>
+                    </div>
+                </div>
+                <div v-if="flowDialog.script" style="margin-top:12px;font-size:12px;color:#909399;text-align:center;">
+                    对应脚本: {{ flowDialog.script }}
+                </div>
+            </div>
+            <template #footer>
+                <el-button type="primary" @click="flowDialog.visible = false">知道了</el-button>
+            </template>
+        </el-dialog>
+
+        <!-- 刷新按钮 -->
+        <el-button class="refresh-btn" type="primary" circle @click="refreshAll" :loading="loading.status" size="large">
+            <el-icon><Refresh /></el-icon>
+        </el-button>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://unpkg.com/element-plus"></script>
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+    <script>
+        const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+
+        const app = createApp({
+            setup() {
+                const activeTab = ref('overview');
+                const currentTime = ref(new Date().toLocaleString('zh-CN'));
+                const loading = reactive({ status: false, saveParams: false, runAll: false });
+
+                const statusData = ref([]);
+                const filteredStocks = ref([]);
+                const paramConfig = ref({});
+
+                const paramGroups = [
+                    {
+                        step: '趋势过滤',
+                        icon: '📈',
+                        desc: '判断板块涨停家数的趋势状态（连续增加、维持高位、连续减少），决定板块是否进入评分',
+                        params: ['连续天数', '下降容忍度', '高位阈值', '退潮跳过阈值'],
+                    },
+                    {
+                        step: '涨停绝对热度',
+                        icon: '🔥',
+                        desc: '板块当日涨停家数评分：≥强阈值得满分(20分)，≥中阈值得12分，≥1得低分比例×满分',
+                        params: ['涨停绝对热度_强阈值', '涨停绝对热度_中阈值', '涨停绝对热度_低分比例'],
+                    },
+                    {
+                        step: '涨停密度',
+                        icon: '📊',
+                        desc: '涨停家数占板块成分股总数的比例：≥强阈值得满分(15分)，≥中阈值得9分，<中阈值得3分',
+                        params: ['涨停密度_强阈值_%', '涨停密度_中阈值_%'],
+                    },
+                    {
+                        step: '梯队高度与完整性',
+                        icon: '🏗️',
+                        desc: '基础分(80%)按最高连板分段 + 宽度加分(20%)：≥2种连板天数且首板≥阈值得宽度满分',
+                        params: ['梯队_满分板数', '梯队_中值板数', '梯队_首板阈值', '梯队_宽度比例'],
+                    },
+                    {
+                        step: '龙头溢价潜力',
+                        icon: '👑',
+                        desc: '综合连板高度和封单强度：连板≥强阈值+高分阈值板数得满分，封单中阈值或连板减1得高分',
+                        params: ['溢价_封单强阈值_%', '溢价_封单中阈值_%', '溢价_连板高分阈值'],
+                    },
+                    {
+                        step: '量价配合',
+                        icon: '💹',
+                        desc: '连续N天放量上涨得满分；2天放量+1天缩量整理得高分；放量上涨但不连续得中分',
+                        params: ['量价_放量倍数', '量价_连续天数'],
+                    },
+                    {
+                        step: '市场地位',
+                        icon: '🌐',
+                        desc: '板块成交额占全市场成交额比例：≥强阈值得满分(15分)，≥中阈值得9分，<中阈值得3分',
+                        params: ['地位_强阈值_%', '地位_中阈值_%'],
+                    },
+                    {
+                        step: '成分股筛选',
+                        icon: '🔍',
+                        desc: '从筛选后的强势板块中获取成分股，按流通市值和涨跌幅筛选出小市值、低涨幅的潜力股',
+                        params: ['市值上限_亿', '涨幅上限_%'],
+                    },
+                    {
+                        step: '最终筛选',
+                        icon: '🎯',
+                        desc: '从K线数据中筛选靠近18日线(偏离度小)、非墓碑线、股性活跃的优质成分股',
+                        params: ['偏离度阈值_%', '股性活跃阈值_%'],
+                    },
+                ];
+                const tasks = ref([]);
+                const taskLogs = ref([]);
+
+                const detailDialog = reactive({
+                    visible: false,
+                    title: '',
+                    tableName: '',
+                    data: [],
+                    columns: [],
+                    loading: false,
+                });
+
+                const flowDialog = reactive({
+                    visible: false,
+                    title: '',
+                    icon: '',
+                    lines: [],
+                    script: '',
+                });
+
+                const tableColumns = {
+                    posts: [
+                        { prop: 'title', label: '标题', minWidth: 200 },
+                        { prop: 'author', label: '作者', width: 100 },
+                        { prop: 'hotness', label: '热度', width: 80,
+                            format: (r) => ({ text: r.hotness?.toFixed(2) || '0',
+                                style: `color:${r.hotness >= 0.7 ? '#f56c6c' : r.hotness >= 0.5 ? '#e6a23c' : '#909399'};font-weight:600;` }) },
+                        { prop: 'post_time', label: '发布时间', width: 150 },
+                        { prop: 'read_count', label: '阅读量', width: 80 },
+                        { prop: 'comment_count', label: '评论数', width: 80 },
+                    ],
+                    hot_sectors: [
+                        { prop: 'sector_name', label: '板块名称', minWidth: 140 },
+                        { prop: 'heat_score', label: '热度评分', width: 100,
+                            format: (r) => ({ text: r.heat_score?.toFixed(2) || '0',
+                                style: `color:${r.heat_score >= 0.7 ? '#f56c6c' : r.heat_score >= 0.5 ? '#e6a23c' : '#909399'};font-weight:600;` }) },
+                        { prop: 'reason', label: '核心原因', minWidth: 250, tooltip: true },
+                        { prop: 'summary', label: '摘要', minWidth: 200, tooltip: true },
+                        { prop: 'analysis_date', label: '分析日期', width: 120 },
+                    ],
+                    sector_limit_up: [
+                        { prop: 'sector_name', label: '板块名称', minWidth: 140 },
+                        { prop: 'limit_up_count', label: '涨停家数', width: 100,
+                            format: (r) => ({ text: String(r.limit_up_count),
+                                style: `color:${r.limit_up_count >= 5 ? '#f56c6c' : r.limit_up_count >= 3 ? '#e6a23c' : '#909399'};font-weight:600;` }) },
+                        { prop: 'date', label: '日期', width: 110,
+                            format: (r) => ({ text: r.date ? String(r.date).split('T')[0] : '' }) },
+                    ],
+                    filtered_sectors: [
+                        { prop: 'sector_name', label: '板块名称', minWidth: 140 },
+                        { prop: 'total_score', label: '总分', width: 70,
+                            format: (r) => ({ text: String(r.total_score),
+                                style: `color:${r.total_score >= 80 ? '#f56c6c' : r.total_score >= 60 ? '#e6a23c' : '#909399'};font-weight:700;` }) },
+                        { prop: 'strength_level', label: '强度', width: 80 },
+                        { prop: 'max_board', label: '最高连板', width: 80 },
+                        { prop: 'trend_status', label: '趋势判断', minWidth: 150 },
+                        { prop: 'limit_up_count', label: '涨停', width: 60 },
+                        { prop: 'first_board_count', label: '首板', width: 60 },
+                        { prop: 'limit_up_count_score', label: '绝对热度', width: 70 },
+                        { prop: 'limit_up_ratio_score', label: '密度分', width: 65 },
+                        { prop: 'board_ladder_score', label: '梯队完整性', width: 75 },
+                        { prop: 'leader_premium_score', label: '溢价潜力', width: 70 },
+                        { prop: 'price_volume_score', label: '量价分', width: 65 },
+                        { prop: 'market_position_score', label: '市场地位', width: 70 },
+                        { prop: 'date', label: '日期', width: 100,
+                            format: (r) => ({ text: r.date ? String(r.date).split('T')[0] : '' }) },
+                    ],
+                    stock_components: [
+                        { prop: 'stock_code', label: '股票代码', width: 110 },
+                        { prop: 'stock_name', label: '股票名称', width: 90 },
+                        { prop: 'sector_name', label: '所属板块', minWidth: 130 },
+                        { prop: 'market_cap_yuan_billion', label: '流通市值(亿)', width: 110,
+                            format: (r) => ({ text: r.market_cap_yuan_billion?.toFixed(1) || '0' }) },
+                        { prop: 'change_pct', label: '涨跌幅(%)', width: 100,
+                            format: (r) => ({ text: `${(r.change_pct || 0).toFixed(2)}%`,
+                                style: `color:${r.change_pct > 0 ? '#f56c6c' : r.change_pct < 0 ? '#67c23a' : '#909399'}` }) },
+                    ],
+                    stock_kline: [
+                        { prop: 'stock_code', label: '股票代码', width: 110 },
+                        { prop: 'date', label: '日期', width: 100,
+                            format: (r) => ({ text: r.date ? String(r.date).split('T')[0] : '' }) },
+                        { prop: 'open', label: '开盘', width: 80 },
+                        { prop: 'high', label: '最高', width: 80 },
+                        { prop: 'low', label: '最低', width: 80 },
+                        { prop: 'close', label: '收盘', width: 80 },
+                        { prop: 'volume', label: '成交量', width: 100 },
+                        { prop: 'ma18', label: 'MA18', width: 80 },
+                        { prop: 'change_pct', label: '涨跌幅(%)', width: 90,
+                            format: (r) => ({ text: `${(r.change_pct || 0).toFixed(2)}%`,
+                                style: `color:${r.change_pct > 0 ? '#f56c6c' : r.change_pct < 0 ? '#67c23a' : '#909399'}` }) },
+                        { prop: 'is_active', label: '活跃', width: 60,
+                            format: (r) => ({ text: r.is_active ? '是' : '否',
+                                style: `color:${r.is_active ? '#67c23a' : '#c0c4cc'}` }) },
+                    ],
+                    filtered_stocks: [
+                        { prop: 'stock_code', label: '股票代码', width: 110 },
+                        { prop: 'date', label: '日期', width: 100,
+                            format: (r) => ({ text: r.date ? String(r.date).split('T')[0] : '' }) },
+                        { prop: 'close', label: '收盘', width: 75 },
+                        { prop: 'ma18', label: 'MA18', width: 75 },
+                        { prop: 'deviation_pct', label: '偏离度(%)', width: 90,
+                            format: (r) => ({ text: `${(r.deviation_pct || 0).toFixed(2)}%`,
+                                style: `color:${r.deviation_pct <= 1 ? '#67c23a' : '#e6a23c'};font-weight:600;` }) },
+                        { prop: 'change_pct', label: '涨跌幅(%)', width: 85,
+                            format: (r) => ({ text: `${(r.change_pct || 0).toFixed(2)}%`,
+                                style: `color:${r.change_pct > 0 ? '#f56c6c' : r.change_pct < 0 ? '#67c23a' : '#909399'}` }) },
+                        { prop: 'is_active', label: '股性活跃', width: 80,
+                            format: (r) => ({ text: r.is_active ? '是' : '否',
+                                style: `color:${r.is_active ? '#67c23a' : '#c0c4cc'}` }) },
+                        { prop: 'is_tombstone', label: '墓碑线', width: 65,
+                            format: (r) => ({ text: r.is_tombstone ? '是' : '否',
+                                style: `color:${r.is_tombstone ? '#f56c6c' : '#67c23a'}` }) },
+                        { prop: 'turnover', label: '换手率', width: 75 },
+                        { prop: 'volume', label: '成交量', width: 90 },
+                    ],
+                };
+
+                const dataKeyMap = {
+                    posts: '帖子列表',
+                    hot_sectors: '热点板块',
+                    sector_limit_up: '涨停统计',
+                    filtered_sectors: '筛选结果',
+                    stock_components: '成分股',
+                    stock_kline: 'K线数据',
+                    filtered_stocks: '成分股',
+                };
+
+                const tableApiMap = {
+                    posts: '/api/data/posts?limit=200',
+                    hot_sectors: '/api/data/hot-sectors?limit=200',
+                    sector_limit_up: '/api/data/sector-limit-up?limit=200',
+                    filtered_sectors: '/api/data/filtered-sectors?limit=200',
+                    stock_components: '/api/data/stock-components?limit=200',
+                    stock_kline: '/api/data/stock-kline?limit=200',
+                    filtered_stocks: '/api/data/filtered-stocks?limit=200',
+                };
+
+                const flowSteps = [
+                    {
+                        icon: '📰', label: '帖子爬取', script: '韭菜公社/one.py',
+                        lines: [
+                            '从韭菜公社网站爬取当日发布的帖子列表',
+                            '使用 Playwright 爬取帖子详情页的完整正文内容',
+                            '提取标题、作者、发布时间、阅读量、评论数',
+                            '根据阅读量、评论数和时间衰减因子计算热度得分',
+                            '热度得分 = 0.4×阅读量归一化 + 0.3×评论数归一化 + 0.3×时间衰减',
+                            '筛选热度 > 0.3 的高热度帖子，存入 posts 表',
+                        ]
+                    },
+                    {
+                        icon: '🤖', label: 'AI分析', script: '1热点板块提取.py',
+                        lines: [
+                            '从 posts 表读取当日爬取的帖子数据',
+                            '调用阿里云通义千问 AI 大模型分析帖子内容',
+                            'AI 自动提取帖子中讨论的热点板块/概念名称',
+                            '对每个热点板块进行热度评分和原因分析',
+                            '结果存入 hot_sectors 表，供后续筛选使用',
+                        ]
+                    },
+                    {
+                        icon: '📊', label: '涨停统计', script: '2涨停家股票池.py',
+                        lines: [
+                            '通过问财接口获取当日所有涨停股数据',
+                            '解析每只涨停股的涨停原因类别，提取所属概念板块',
+                            '按概念板块维度统计涨停家数、连板天数',
+                            '统计结果存入 sector_limit_up 表',
+                            '为后续5维评分提供涨停家数基础数据',
+                        ]
+                    },
+                    {
+                        icon: '⭐', label: '趋势过滤+6维评分', script: '3热点板块筛选.py',
+                        lines: [
+                            '从 hot_sectors 和 sector_limit_up 读取数据',
+                            '【第一层: 趋势过滤】',
+                            '  连续增加/维持高位 → 进入评分',
+                            '  连续减少+涨停家数<阈值 → 跳过阈值 → 跳过(退潮确认)',
+                            '  连续减少+涨停家数≥跳过阈值 → 进入评分(趋势扣分)',
+                            '【第二层: 6维评分(100分)】',
+                            '  ① 涨停绝对热度(20分): ≥5家20分, 3-4家12分, 1-2家4分',
+                            '  ② 涨停密度(15分): ≥10%15分, 5-10%10分, <5%5分',
+                            '  ③ 梯队高度与完整性(20分): ≥5板20分, 3-4板15分, 2板10分, 首板5分',
+                            '  ④ 龙头溢价潜力(15分): 封单额/流通市值+连板高度综合',
+                            '  ⑤ 量价配合(15分): 板块成分股3日量价趋势',
+                            '  ⑥ 市场地位(15分): 板块成交额/全市场成交额占比',
+                            '结果存入 filtered_sectors 表',
+                        ]
+                    },
+                    {
+                        icon: '🔍', label: '成分股筛选', script: '股票数据/1筛选热点概念板块下的成分股.py',
+                        lines: [
+                            '从 filtered_sectors 表读取筛选后的强势板块',
+                            '通过问财接口获取板块的全部成分股数据',
+                            '第一步: 按流通市值筛选(默认 < 50亿元)',
+                            '第二步: 从市值筛选结果中按涨跌幅筛选(默认 ≤ 3%)',
+                            '筛选出小市值、低涨幅的潜力成分股',
+                            '结果存入 stock_components 表',
+                        ]
+                    },
+                    {
+                        icon: '📈', label: 'K线获取', script: '股票数据/2获取经过第一轮筛选后成分股历史k线.py',
+                        lines: [
+                            '从 stock_components 表获取待分析的股票代码列表',
+                            '通过 akshare 新浪财经接口获取每只股票近30日历史K线数据',
+                            '计算技术指标:',
+                            '  ① 18日均线(MA18): 判断股价中长期趋势',
+                            '  ② 每日涨跌幅: 衡量股价波动',
+                            '  ③ 近10日最高涨幅: 判断股性活跃度(≥5%为活跃)',
+                            '所有K线数据存入 stock_kline 表',
+                        ]
+                    },
+                    {
+                        icon: '🎯', label: '最终筛选', script: '股票数据/3最终筛选出的成分股.py',
+                        lines: [
+                            '从 stock_kline 表读取所有K线数据',
+                            '三重筛选条件:',
+                            '  ① 靠近18日线: 偏离度 ≤ 2%(默认)',
+                            '  ② 非墓碑线: 排除冲高回落见顶形态',
+                            '  ③ 股性活跃: 近10日有过≥5%涨幅',
+                            '筛选出处于相对低位、形态健康、有爆发潜力的股票',
+                            '结果存入 filtered_stocks 表，并导出CSV',
+                        ]
+                    },
+                ];
+
+                const scripts = {
+                    step1: { name: '热点板块提取' },
+                    step2: { name: '涨停家股票池' },
+                    step3: { name: '热点板块筛选' },
+                    step4: { name: '成分股筛选' },
+                    step5: { name: '获取历史K线' },
+                    step6: { name: '最终筛选成分股' },
+                };
+
+                const API_BASE = '';
+
+                async function apiGet(url) {
+                    const res = await fetch(`${API_BASE}${url}`);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return res.json();
+                }
+
+                async function apiPost(url, body) {
+                    const res = await fetch(`${API_BASE}${url}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: body ? JSON.stringify(body) : undefined,
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return res.json();
+                }
+
+                function addLog(msg, type = 'info') {
+                    const time = new Date().toLocaleString('zh-CN');
+                    taskLogs.value.push({ time, msg, type });
+                    if (taskLogs.value.length > 200) taskLogs.value.splice(0, 50);
+                    nextTick(() => {
+                        const box = document.querySelector('.log-box');
+                        if (box) box.scrollTop = box.scrollHeight;
+                    });
+                }
+
+                async function refreshStatus() {
+                    try {
+                        const data = await apiGet('/api/status');
+                        statusData.value = data['各步骤数据状态'] || [];
+                        addLog('系统状态已刷新', 'info');
+                    } catch (e) {
+                        addLog(`刷新状态失败: ${e.message}`, 'error');
+                    }
+                }
+
+                async function refreshFilteredStocks() {
+                    try {
+                        const data = await apiGet('/api/data/filtered-stocks?limit=200');
+                        filteredStocks.value = data['成分股'] || [];
+                    } catch (e) { filteredStocks.value = []; }
+                }
+
+                async function loadParams() {
+                    try {
+                        paramConfig.value = await apiGet('/api/params');
+                        addLog('参数已加载', 'info');
+                    } catch (e) {
+                        addLog(`加载参数失败: ${e.message}`, 'error');
+                    }
+                }
+
+                async function saveAllParams() {
+                    loading.saveParams = true;
+                    try {
+                        let count = 0;
+                        for (const [group, params] of Object.entries(paramConfig.value)) {
+                            for (const [key, param] of Object.entries(params)) {
+                                await apiPost('/api/params', { path: `${group}.${key}`, value: param.value });
+                                count++;
+                            }
+                        }
+                        addLog(`全部 ${count} 个参数已保存`, 'success');
+                        ElementPlus.ElMessage.success(`全部 ${count} 个参数已保存`);
+                    } catch (e) {
+                        addLog(`保存参数失败: ${e.message}`, 'error');
+                        ElementPlus.ElMessage.error('保存参数失败');
+                    } finally {
+                        loading.saveParams = false;
+                    }
+                }
+
+                function getParam(paramName) {
+                    for (const group of Object.values(paramConfig.value)) {
+                        if (group[paramName]) return group[paramName];
+                    }
+                    return { value: 0, desc: '未知参数' };
+                }
+
+                function getSliderMin(name) {
+                    if (name.includes('市值')) return 10;
+                    if (name.includes('涨幅') || name.includes('偏离度') || name.includes('股性')) return 0.5;
+                    if (name.includes('高位')) return 2;
+                    if (name.includes('连续')) return 2;
+                    if (name.includes('容忍') || name.includes('跳过')) return 0;
+                    if (name.includes('强阈值') || name.includes('中阈值') || name.includes('板数') || name.includes('首板') || name.includes('高分阈值')) return 1;
+                    if (name.includes('放量倍数')) return 1.0;
+                    return 0;
+                }
+
+                function getSliderMax(name) {
+                    if (name.includes('市值')) return 200;
+                    if (name.includes('涨幅') || name.includes('偏离度')) return 10;
+                    if (name.includes('股性')) return 20;
+                    if (name.includes('高位')) return 10;
+                    if (name.includes('连续')) return 5;
+                    if (name.includes('容忍')) return 3;
+                    if (name.includes('跳过')) return 10;
+                    if (name.includes('涨停绝对热度')) return 20;
+                    if (name.includes('涨停密度')) return 30;
+                    if (name.includes('梯队')) {
+                        if (name.includes('比例')) return 0.5;
+                        return 10;
+                    }
+                    if (name.includes('溢价')) {
+                        if (name.includes('连板')) return 10;
+                        return 30;
+                    }
+                    if (name.includes('放量倍数')) return 2.0;
+                    if (name.includes('地位')) return 20;
+                    if (name.includes('低分比例')) return 0.5;
+                    return 100;
+                }
+
+                function getSliderStep(name) {
+                    if (name.includes('市值') || name.includes('高位') || name.includes('连续') || name.includes('容忍') || name.includes('跳过')) return 1;
+                    if (name.includes('强阈值') || name.includes('中阈值') || name.includes('板数') || name.includes('首板') || name.includes('高分阈值')) return 1;
+                    return 0.1;
+                }
+
+                async function refreshTasks() {
+                    try {
+                        tasks.value = await apiGet('/api/tasks');
+                    } catch (e) { tasks.value = []; }
+                }
+
+                function getLatestTaskStatus(step) {
+                    const stepTasks = tasks.value.filter(t => t.step === step);
+                    if (!stepTasks.length) return null;
+                    return stepTasks[stepTasks.length - 1].status;
+                }
+
+                async function runStep(step) {
+                    addLog(`触发执行: ${scripts[step].name}...`, 'info');
+                    try {
+                        const result = await apiPost(`/api/run/${step}`);
+                        addLog(`任务已提交: ${result.task_id}`, 'info');
+                        ElementPlus.ElMessage.success(`${scripts[step].name} 已开始执行`);
+
+                        // 轮询任务状态
+                        const poll = setInterval(async () => {
+                            try {
+                                const status = await apiGet(`/api/tasks/${result.task_id}`);
+                                if (status.status === 'completed') {
+                                    clearInterval(poll);
+                                    addLog(`${scripts[step].name} 执行完成`, 'success');
+                                    ElementPlus.ElMessage.success(`${scripts[step].name} 执行完成`);
+                                    await refreshTasks();
+                                    await refreshAll();
+                                } else if (status.status === 'failed') {
+                                    clearInterval(poll);
+                                    addLog(`${scripts[step].name} 执行失败: ${status.error || ''}`, 'error');
+                                    ElementPlus.ElMessage.error(`${scripts[step].name} 执行失败`);
+                                    await refreshTasks();
+                                }
+                            } catch (e) { clearInterval(poll); }
+                        }, 2000);
+                    } catch (e) {
+                        addLog(`触发失败: ${e.message}`, 'error');
+                        ElementPlus.ElMessage.error(`触发失败: ${e.message}`);
+                    }
+                }
+
+                async function runAllSteps() {
+                    loading.runAll = true;
+                    addLog('===== 开始全流程执行 =====', 'info');
+                    try {
+                        const result = await apiPost('/api/run/all');
+                        for (const [step, info] of Object.entries(result.tasks)) {
+                            if (info.error) {
+                                addLog(`${step} 触发失败: ${info.error}`, 'error');
+                            } else {
+                                addLog(`${step} 已提交: ${info.task_id}`, 'info');
+                            }
+                        }
+                        ElementPlus.ElMessage.success('全流程已触发');
+                        await refreshTasks();
+                    } catch (e) {
+                        addLog(`全流程触发失败: ${e.message}`, 'error');
+                        ElementPlus.ElMessage.error('全流程触发失败');
+                    } finally {
+                        loading.runAll = false;
+                    }
+                }
+
+                function clearTasks() {
+                    tasks.value = [];
+                    taskLogs.value = [];
+                    addLog('任务记录已清空', 'info');
+                }
+
+                async function refreshAll() {
+                    loading.status = true;
+                    addLog('正在刷新所有数据...', 'info');
+                    await Promise.all([
+                        refreshStatus(),
+                        refreshFilteredStocks(),
+                        refreshTasks(),
+                    ]);
+                    addLog('所有数据已刷新', 'success');
+                    loading.status = false;
+                }
+
+                async function showDetail(tableName, label) {
+                    detailDialog.loading = true;
+                    detailDialog.visible = true;
+                    detailDialog.tableName = tableName;
+                    detailDialog.title = `${label} - 数据详情`;
+                    detailDialog.columns = tableColumns[tableName] || [];
+                    detailDialog.data = [];
+                    try {
+                        const apiUrl = tableApiMap[tableName];
+                        if (!apiUrl) {
+                            detailDialog.data = [{ error: `未配置 ${tableName} 的查询接口` }];
+                            return;
+                        }
+                        const result = await apiGet(apiUrl);
+                        const dataKey = dataKeyMap[tableName];
+                        detailDialog.data = dataKey ? (result[dataKey] || []) : [];
+                    } catch (e) {
+                        detailDialog.data = [{ error: `查询失败: ${e.message}` }];
+                    } finally {
+                        detailDialog.loading = false;
+                    }
+                }
+
+                function showFlowDetail(idx) {
+                    const step = flowSteps[idx];
+                    flowDialog.title = `${step.icon} ${step.label} - 功能说明`;
+                    flowDialog.icon = step.icon;
+                    flowDialog.lines = step.lines;
+                    flowDialog.script = step.script;
+                    flowDialog.visible = true;
+                }
+
+                function exportDetailCSV() {
+                    const data = detailDialog.data;
+                    if (!data || !data.length) return;
+                    const cols = detailDialog.columns;
+                    const header = cols.map(c => c.label).join(',');
+                    const rows = data.map(row =>
+                        cols.map(c => {
+                            let val = row[c.prop];
+                            if (c.format) val = c.format(row).text;
+                            const s = String(val ?? '').replace(/"/g, '""');
+                            return `"${s}"`;
+                        }).join(',')
+                    );
+                    const csv = '\uFEFF' + [header, ...rows].join('\n');
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = `${detailDialog.tableName}_${new Date().toISOString().slice(0,10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(a.href);
+                    ElementPlus.ElMessage.success(`已导出 ${data.length} 条数据`);
+                }
+
+                onMounted(async () => {
+                    await loadParams();
+                    await refreshAll();
+                    setInterval(() => {
+                        currentTime.value = new Date().toLocaleString('zh-CN');
+                    }, 1000);
+                });
+
+                return {
+                    activeTab, currentTime, loading,
+                    statusData, filteredStocks,
+                    paramConfig, tasks, taskLogs, paramGroups,
+                    detailDialog, tableColumns, dataKeyMap, flowDialog,
+                    flowSteps, scripts,
+                    refreshAll, refreshStatus, refreshTasks, clearTasks,
+                    loadParams, saveAllParams,
+                    getSliderMin, getSliderMax, getSliderStep, getParam,
+                    getLatestTaskStatus, runStep, runAllSteps,
+                    showDetail, showFlowDetail, exportDetailCSV,
+                };
+            }
+        });
+
+        for (const [name, comp] of Object.entries(ElementPlusIconsVue)) {
+            app.component(name, comp);
+        }
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>

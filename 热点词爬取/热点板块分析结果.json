@@ -1,0 +1,105 @@
+{
+  "hot_sectors": [
+    {
+      "name": "商业航天",
+      "reason": "星舰第十二次试飞5月20日发射",
+      "heat_score": 0.98
+    },
+    {
+      "name": "卫星通信",
+      "reason": "有戏卫星成功入轨，太空算力落地",
+      "heat_score": 0.96
+    },
+    {
+      "name": "算力",
+      "reason": "长鑫科技IPO更新，营收千亿级预期",
+      "heat_score": 0.95
+    },
+    {
+      "name": "AI服务器",
+      "reason": "数据中心订单激增，谷歌/微软大单落地",
+      "heat_score": 0.94
+    },
+    {
+      "name": "液冷",
+      "reason": "数据中心液冷需求爆发，算力散热刚需",
+      "heat_score": 0.93
+    },
+    {
+      "name": "光模块",
+      "reason": "特种光纤价格暴涨10倍，全球卖爆",
+      "heat_score": 0.92
+    },
+    {
+      "name": "CPO",
+      "reason": "鸿海供英伟达全光CPO机柜，放量在即",
+      "heat_score": 0.91
+    },
+    {
+      "name": "800G光模块",
+      "reason": "AI算力升级驱动高速光模块需求",
+      "heat_score": 0.9
+    },
+    {
+      "name": "AMB陶瓷衬板",
+      "reason": "AI芯片散热刚需，全球巨头加速验证",
+      "heat_score": 0.89
+    },
+    {
+      "name": "华为昇腾",
+      "reason": "无锡昇腾384超节点算力集群签约",
+      "heat_score": 0.88
+    },
+    {
+      "name": "虚拟电厂",
+      "reason": "国内首例数据中心接入虚拟电厂交易",
+      "heat_score": 0.87
+    },
+    {
+      "name": "数据中心",
+      "reason": "联通/移动三大集群参与电力现货市场",
+      "heat_score": 0.86
+    },
+    {
+      "name": "人形机器人",
+      "reason": "Optimus Gen-3量产启动，供应链定点",
+      "heat_score": 0.85
+    },
+    {
+      "name": "世界杯",
+      "reason": "央视获2026/2030世界杯独家版权",
+      "heat_score": 0.84
+    },
+    {
+      "name": "电子特气",
+      "reason": "电子级氢氟酸涨价40%，韩企转向中国采购",
+      "heat_score": 0.83
+    },
+    {
+      "name": "氟化工",
+      "reason": "氢氟酸涨价+出口替代逻辑强化",
+      "heat_score": 0.82
+    },
+    {
+      "name": "电子化学品",
+      "reason": "中巨芯募资扩产电子级硫酸/氢氟酸",
+      "heat_score": 0.81
+    },
+    {
+      "name": "AI散热",
+      "reason": "GPU功耗激增，高导热陶瓷基板成刚需",
+      "heat_score": 0.8
+    },
+    {
+      "name": "固态电池",
+      "reason": "铝塑膜/固态电池铜箔等配套受关注",
+      "heat_score": 0.79
+    },
+    {
+      "name": "钠离子电池",
+      "reason": "铝塑膜（可用于钠电）概念联动升温",
+      "heat_score": 0.78
+    }
+  ],
+  "summary": "SpaceX、世界杯、长鑫IPO、虚拟电厂、AI算力与散热为五大核心驱动力"
+}
